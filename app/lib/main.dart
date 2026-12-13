@@ -6,6 +6,8 @@ import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:tflite_flutter/tflite_flutter.dart';
 
+import 'advice.dart';
+
 void main() => runApp(const PikMitraApp());
 
 class PikMitraApp extends StatelessWidget {
@@ -99,6 +101,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _classifier = Classifier();
+  final _advice = AdviceRepository();
   final _picker = ImagePicker();
   bool _ready = false;
   bool _busy = false;
@@ -115,6 +118,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _init() async {
     try {
       await _classifier.load();
+      await _advice.load();
       if (mounted) setState(() => _ready = true);
     } catch (e) {
       if (mounted) setState(() => _error = 'Model failed to load: $e');
@@ -197,6 +201,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 style: TextStyle(color: Colors.red),
               ),
             ],
+            if (!unsure && _advice.get(top.label) != null)
+              AdviceSection(advice: _advice.get(top.label)!),
             const Divider(height: 24),
             const Text('Other possibilities',
                 style: TextStyle(fontWeight: FontWeight.w600)),
