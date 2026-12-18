@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../store.dart';
 import '../theme.dart';
+import '../weather_service.dart';
 import '../widgets.dart';
 import 'crop_recommendation_screen.dart';
 import 'detection_screen.dart';
@@ -56,55 +57,7 @@ class HomeTab extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 4),
-              InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: () => _open(context, const WeatherScreen()),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(20),
-                    gradient: const LinearGradient(
-                      colors: [AppColors.olive700, AppColors.olive500],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.wb_sunny,
-                        size: 52,
-                        color: Color(0xFFFFD54F),
-                      ),
-                      const SizedBox(width: 14),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '28°C',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 32,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            Text(
-                              'Partly Cloudy',
-                              style: TextStyle(color: Colors.white),
-                            ),
-                            Text(
-                              'H:32°  L:20°',
-                              style: TextStyle(color: Colors.white70),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SampleBadge(),
-                    ],
-                  ),
-                ),
-              ),
+              const _WeatherCard(),
               const SizedBox(height: 14),
               AppCard(
                 color: AppColors.olive100,
@@ -225,6 +178,132 @@ class HomeTab extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+class _WeatherCard extends StatelessWidget {
+  const _WeatherCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: WeatherState.instance,
+      builder: (context, _) {
+        final w = WeatherState.instance;
+        final d = w.data;
+        Widget content;
+
+        if (!Store.hasWeatherPlace) {
+          content = const _CardMessage(
+            icon: Icons.add_location_alt_outlined,
+            title: 'Set your location',
+            subtitle: 'Tap to see live weather for your farm',
+          );
+        } else if (d != null) {
+          final info = describeWeather(d.code);
+          final today = d.days.first;
+          content = Row(
+            children: [
+              Icon(info.icon, size: 52, color: const Color(0xFFFFD54F)),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${d.temp.round()}°C',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 32,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      info.text,
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                    Text(
+                      'H:${today.max.round()}°  L:${today.min.round()}°',
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        } else if (w.loading) {
+          content = const SizedBox(
+            height: 64,
+            child: Center(
+              child: CircularProgressIndicator(color: Colors.white),
+            ),
+          );
+        } else {
+          content = const _CardMessage(
+            icon: Icons.cloud_off,
+            title: 'Weather unavailable',
+            subtitle: 'Tap to try again',
+          );
+        }
+
+        return InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () {
+            Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const WeatherScreen()));
+          },
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              gradient: const LinearGradient(
+                colors: [AppColors.olive700, AppColors.olive500],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+            child: content,
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _CardMessage extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  const _CardMessage({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 40, color: Colors.white),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(subtitle, style: const TextStyle(color: Colors.white70)),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

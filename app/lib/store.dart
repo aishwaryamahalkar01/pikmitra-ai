@@ -42,6 +42,21 @@ class Store {
       _p.getString('location') ?? 'Maharashtra, India';
   static Future<void> setLocation(String v) => _set('location', v);
 
+  static String get weatherPlace => _p.getString('wx_place') ?? '';
+  static double? get weatherLat => _p.getDouble('wx_lat');
+  static double? get weatherLon => _p.getDouble('wx_lon');
+  static bool get hasWeatherPlace => weatherLat != null && weatherLon != null;
+  static Future<void> setWeatherPlace(
+    String name,
+    double lat,
+    double lon,
+  ) async {
+    await _p.setString('wx_place', name);
+    await _p.setDouble('wx_lat', lat);
+    await _p.setDouble('wx_lon', lon);
+    changes.value++;
+  }
+
   static String get currentCrop => _p.getString('current_crop') ?? 'Not set';
   static Future<void> setCurrentCrop(String v) => _set('current_crop', v);
 }
